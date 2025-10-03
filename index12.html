@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NutriScan — Híbrido (UI/UX mejorado)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root{
+      --accent-1: #0ea5a4;
+      --accent-2: #059669;
+      --muted: #6b7280;
+    }
+
+    .dragover { border-color: var(--accent-1) !important; background-color: #f0fdfa !important; }
+    .slide-up { animation: slideUp 0.6s cubic-bezier(.22,.9,.35,1) forwards; }
+    .slide-down { animation: slideDown 0.6s cubic-bezier(.22,.9,.35,1) forwards; }
+    @keyframes slideUp { from{transform:translateY(0);opacity:1} to{transform:translateY(-20px);opacity:0} }
+    @keyframes slideDown { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+    .focus-ring:focus{outline:3px solid rgba(14,165,164,0.18);outline-offset:2px}
+    .thumb:hover{transform:scale(1.04);box-shadow:0 6px 20px rgba(2,6,23,0.08)}
+    .tip-card { transition: transform .18s ease, box-shadow .18s ease; }
+    .tip-card:hover { transform: translateY(-3px); box-shadow:0 8px 24px rgba(2,6,23,0.06) }
+    .sr-only { position:absolute !important; height:1px; width:1px; overflow:hidden; clip:rect(1px,1px,1px,1px); white-space:nowrap }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+
+  <header class="bg-gradient-to-r from-teal-600 via-emerald-600 to-green-600 text-white sticky top-0 z-40 shadow-md">
+    <div class="container mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="rounded-full bg-white/10 p-2">
+          <i class="fas fa-leaf text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-bold">NutriScan</h1>
+          <p class="text-xs opacity-90">Análisis nutricional inteligente</p>
+        </div>
+      </div>
+      <nav aria-label="Acciones">
+        <button id="helpBtn" class="focus-ring bg-white/10 hover:bg-white/20 px-3 py-2 rounded-md text-sm">¿Cómo funciona?</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container mx-auto px-6 py-8 max-w-4xl">
+
+    <!-- UPLOAD CARD -->
+    <section id="uploadCard" class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+
+      <div class="text-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Analiza tu producto</h2>
+        <p class="text-sm text-gray-600 mt-2 max-w-2xl mx-auto">Sube hasta 5 imágenes (tabla nutricional, ingredientes o envase). Obtendrás un resumen ejecutivo y evaluación por perfiles.</p>
+      </div>
+
+      <div id="dropZone" class="file-upload-area border-2 border-dashed border-teal-300 rounded-2xl p-6 text-center bg-gradient-to-br from-teal-50 to-white hover:border-teal-400 transition cursor-pointer" tabindex="0" role="button" aria-label="Zona para arrastrar y soltar archivos">
+        <input id="fileInput" type="file" accept="image/*" multiple class="hidden" aria-hidden="true">
+        <div class="flex flex-col items-center">
+          <i class="fas fa-cloud-upload-alt text-4xl text-teal-500 mb-3" aria-hidden="true"></i>
+          <h3 class="text-lg font-medium text-gray-700">Arrastra o selecciona hasta 5 imágenes</h3>
+          <p class="text-sm text-gray-500 mt-1">Tabla nutricional, lista de ingredientes o fotos del envase</p>
+
+          <div class="mt-4 flex gap-3">
+            <button id="selectBtn" class="focus-ring bg-teal-600 hover:bg-teal-700 text-white font-medium py-2 px-4 rounded-full inline-flex items-center" aria-label="Seleccionar archivos">
+              <i class="fas fa-folder-open mr-2" aria-hidden="true"></i>Seleccionar
+            </button>
+            <button id="clearBtn" class="focus-ring bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 font-medium py-2 px-3 rounded-full" aria-label="Limpiar selección" disabled>Limpiar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Carrusel / contador -->
+      <div id="carousel" class="hidden mt-6 p-4 bg-white border-t border-gray-100 rounded-b-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-semibold text-teal-800"><i class="fas fa-images mr-2"></i>Imágenes seleccionadas</h4>
+          <span id="imageCount" class="text-sm text-gray-600">0/5</span>
+        </div>
+        <div id="thumbnailContainer" class="flex gap-3 overflow-x-auto pb-2"></div>
+
+        <div class="mt-4">
+          <button id="processBtn" class="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white py-3 rounded-xl font-semibold transition disabled:opacity-60" disabled>
+            <i class="fas fa-cogs mr-2"></i><span id="processLabel">Procesar información</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tips -->
+      <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="tip-card bg-white border border-gray-100 rounded-lg p-3 flex items-start gap-3">
+          <i class="fas fa-camera text-teal-500 text-2xl mt-1" aria-hidden="true"></i>
+          <div>
+            <p class="font-medium text-gray-800">Calidad de imagen</p>
+            <p class="text-sm text-gray-600">Buena iluminación y evita reflejos para un OCR preciso.</p>
+          </div>
+        </div>
+        <div class="tip-card bg-white border border-gray-100 rounded-lg p-3 flex items-start gap-3">
+          <i class="fas fa-list-ul text-teal-500 text-2xl mt-1" aria-hidden="true"></i>
+          <div>
+            <p class="font-medium text-gray-800">Incluye ingredientes</p>
+            <p class="text-sm text-gray-600">Si la info está en diferentes caras del empaque, sube varias fotos.</p>
+          </div>
+        </div>
+        <div class="tip-card bg-white border border-gray-100 rounded-lg p-3 flex items-start gap-3">
+          <i class="fas fa-lock text-teal-500 text-2xl mt-1" aria-hidden="true"></i>
+          <div>
+            <p class="font-medium text-gray-800">Privacidad</p>
+            <p class="text-sm text-gray-600">Las imágenes no se almacenan permanentemente por defecto.</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RESULTS (inicialmente oculto) -->
+    <section id="resultsCard" class="hidden bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+
+<div class="mb-4">
+  <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg p-4 shadow-sm flex items-center justify-center gap-3">
+    <i class="fas fa-tag text-emerald-600 text-2xl" aria-hidden="true"></i>
+    <div class="text-center">
+      <h2 id="productName" class="text-2xl font-bold">Cereal Integral — Ejemplo</h2>
+      <p id="productMeta" class="text-sm opacity-80">Marca • Porción</p>
+    </div>
+  </div>
+</div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+        <div class="p-4 bg-white border border-gray-100 rounded-lg">
+          <h3 class="font-semibold text-emerald-800 mb-2"><i class="fas fa-info-circle mr-2"></i>Información</h3>
+          <div class="text-gray-700 text-sm space-y-2">
+            <div class="flex justify-between"><span>Calorías</span><span id="calories">-</span></div>
+            <div class="flex justify-between"><span>Proteínas</span><span id="protein">-</span></div>
+            <div class="flex justify-between"><span>Carbohidratos</span><span id="carbs">-</span></div>
+            <div class="flex justify-between"><span>Fibra</span><span id="fiber">-</span></div>
+            <div class="flex justify-between"><span>Azúcares</span><span id="sugars">-</span></div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-white border border-gray-100 rounded-lg">
+          <h3 class="font-semibold text-emerald-800 mb-2"><i class="fas fa-list-ul mr-2"></i>Ingredientes</h3>
+          <ul id="ingredientsList" class="list-disc list-inside text-sm text-gray-700"></ul>
+        </div>
+      </div>
+
+      <div class="mt-4 p-4 bg-teal-50 rounded-lg border border-teal-100">
+        <h3 class="font-semibold text-teal-800 mb-2"><i class="fas fa-file-alt mr-2"></i>Resumen Ejecutivo</h3>
+        <p id="executiveSummary" class="text-sm text-gray-700"></p>
+      </div>
+
+      <h3 class="mt-5 mb-3 font-semibold text-gray-800"><i class="fas fa-heartbeat text-red-500 mr-2"></i>Evaluación por perfil</h3>
+      <div id="healthCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <div class="mt-6 flex gap-3 justify-center">
+        <button id="analyzeAnother" class="bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 px-4 py-2 rounded-full">Analizar otro</button>
+        <button id="downloadSummary" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-full">Descargar resumen</button>
+      </div>
+
+      <!-- <div class="mt-6 text-xs text-gray-500 text-center">Este análisis es informativo y no sustituye el consejo de un profesional de la salud.</div> -->
+      <div class="mt-6 text-xs text-gray-500 text-center flex items-center justify-center gap-2">
+        <i class="fas fa-triangle-exclamation text-amber-500"></i>
+        <span>Este análisis es informativo y no sustituye el consejo de un profesional de la salud.</span>
+      </div>
+
+
+    </section>
+
+  </main>
+
+  <footer class="fixed bottom-4 right-4 z-50">
+    <div class="bg-white/90 border border-gray-100 rounded-full px-3 py-2 shadow-sm text-sm text-gray-600">v1 — Diseño UX híbrido</div>
+  </footer>
+
+  <script>
+    // --- Variables y elementos ---
+    const MAX_FILES = 5;
+    let files = [];
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const selectBtn = document.getElementById('selectBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const carousel = document.getElementById('carousel');
+    const thumbnailContainer = document.getElementById('thumbnailContainer');
+    const imageCount = document.getElementById('imageCount');
+    const processBtn = document.getElementById('processBtn');
+    const processLabel = document.getElementById('processLabel');
+
+    const resultsCard = document.getElementById('resultsCard');
+    const uploadCard = document.getElementById('uploadCard');
+    const analyzeAnother = document.getElementById('analyzeAnother');
+    const downloadSummary = document.getElementById('downloadSummary');
+
+    // Results nodes
+    const productName = document.getElementById('productName');
+    const productMeta = document.getElementById('productMeta');
+    const calories = document.getElementById('calories');
+    const protein = document.getElementById('protein');
+    const carbs = document.getElementById('carbs');
+    const fiber = document.getElementById('fiber');
+    const sugars = document.getElementById('sugars');
+    const ingredientsList = document.getElementById('ingredientsList');
+    const executiveSummary = document.getElementById('executiveSummary');
+    const healthCards = document.getElementById('healthCards');
+
+    // --- Helpers ---
+    function updateUI(){
+      imageCount.textContent = `${files.length}/${MAX_FILES}`;
+      clearBtn.disabled = files.length === 0;
+      processBtn.disabled = files.length === 0;
+      if(files.length>0){ carousel.classList.remove('hidden') } else { carousel.classList.add('hidden') }
+    }
+
+    function addThumbnail(src, name, idx){
+      const div = document.createElement('div');
+      div.className = 'relative flex-shrink-0 w-24 h-24 rounded-lg overflow-hidden border border-gray-100 thumb';
+      div.innerHTML = `
+        <img src="${src}" alt="${name}" class="w-full h-full object-cover">
+        <button aria-label="Eliminar imagen ${name}" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs" onclick="removeImage(${idx})">×</button>
+      `;
+      thumbnailContainer.appendChild(div);
+    }
+
+    function removeImage(index){
+      files.splice(index,1);
+      thumbnailContainer.innerHTML = '';
+      files.forEach((f,i)=>{
+        const reader = new FileReader();
+        reader.onload = e => addThumbnail(e.target.result, f.name, i);
+        reader.readAsDataURL(f);
+      });
+      updateUI();
+    }
+
+    window.removeImage = removeImage; // para los botones inline
+
+    // --- Events ---
+    selectBtn.addEventListener('click', ()=> fileInput.click());
+    clearBtn.addEventListener('click', ()=>{
+      files = [];
+      thumbnailContainer.innerHTML = '';
+      updateUI();
+    });
+
+    fileInput.addEventListener('change', e => handleFiles([...e.target.files]));
+
+    ['dragenter','dragover','dragleave','drop'].forEach(ev=>{
+      dropZone.addEventListener(ev, e=>{ e.preventDefault(); e.stopPropagation(); });
+    });
+
+    ['dragenter','dragover'].forEach(ev=> dropZone.addEventListener(ev, ()=> dropZone.classList.add('dragover')));
+    ['dragleave','drop'].forEach(ev=> dropZone.addEventListener(ev, ()=> dropZone.classList.remove('dragover')));
+
+    dropZone.addEventListener('drop', e=> handleFiles([...e.dataTransfer.files]));
+    dropZone.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+
+    function handleFiles(selected){
+      const valid = selected.filter(f=> f.type.startsWith('image/'));
+      const room = MAX_FILES - files.length;
+      const toAdd = valid.slice(0, room);
+      toAdd.forEach(f=> files.push(f));
+      thumbnailContainer.innerHTML = '';
+      files.forEach((file, i)=>{
+        const reader = new FileReader();
+        reader.onload = e => addThumbnail(e.target.result, file.name, i);
+        reader.readAsDataURL(file);
+      });
+      updateUI();
+    }
+
+    // Simulación de procesamiento
+    processBtn.addEventListener('click', ()=>{
+      processBtn.disabled = true;
+      processLabel.textContent = 'Analizando...';
+      setTimeout(()=>{
+        // Datos simulados para el mockup
+        const data = {
+          productName: 'Cereal Integral FibrePlus',
+          brand: 'NutriVital',
+          portion: '40g',
+          calories: 160,
+          protein: 6,
+          carbs: 32,
+          fiber: 8,
+          sugars: 4,
+          ingredients: ['Avena integral','Trigo integral','Pasas','Almendras','Miel','Aceite de girasol']
+        };
+        showResults(data);
+        processLabel.textContent = 'Procesar información';
+        processBtn.disabled = false;
+      }, 1200);
+    });
+
+    function showResults(data){
+      productName.textContent = data.productName;
+      productMeta.textContent = `${data.brand} • Porción ${data.portion}`;
+      calories.textContent = `${data.calories} kcal`;
+      protein.textContent = `${data.protein} g`;
+      carbs.textContent = `${data.carbs} g`;
+      fiber.textContent = `${data.fiber} g`;
+      sugars.textContent = `${data.sugars} g`;
+      ingredientsList.innerHTML = data.ingredients.map(i=> `<li>${i}</li>`).join('');
+
+      executiveSummary.textContent = generateExecutiveSummary(data);
+      healthCards.innerHTML = generateHealthCards(data);
+
+      uploadCard.classList.add('slide-up');
+      setTimeout(()=>{
+        uploadCard.classList.add('hidden');
+        resultsCard.classList.remove('hidden');
+        resultsCard.classList.add('slide-down');
+      }, 350);
+
+      setTimeout(()=> resultsCard.querySelector('h2').focus(), 700);
+    }
+
+    function generateExecutiveSummary(d){
+      let s = `El producto "${d.productName}" de ${d.brand} (${d.portion}) `;
+      s += (d.sugars<=5) ? 'es bajo en azúcares, ' : (d.sugars<=15) ? 'tiene azúcares moderados, ' : 'es alto en azúcares, ';
+      s += (d.fiber>=5) ? 'rico en fibra, ' : 'con fibra moderada, ';
+      s += (d.protein>=5) ? 'buena fuente de proteínas. ' : 'contenido proteico moderado. ';
+      if(d.ingredients.join(' ').toLowerCase().includes('trigo')) s += 'Contiene trigo: no apto para celíacos.';
+      return s;
+    }
+
+function generateHealthCards(d){
+  const profiles = [
+    {name:'Celiaco', icon:'fa-bread-slice', score: d.ingredients.join(' ').toLowerCase().includes('trigo')?2:9, description: d.ingredients.join(' ').toLowerCase().includes('trigo')? 'No apto: contiene gluten' : 'Apto: sin gluten'},
+    {name:'Vegetariano', icon:'fa-leaf', score:10, description:'Apto: sin ingredientes animales'},
+    {name:'Deportista', icon:'fa-running', score: d.protein>=6?8:6, description: d.protein>=6? 'Buena fuente de proteínas':'Proteínas moderadas'},
+    {name:'Diabético', icon:'fa-syringe', score: d.sugars<=5?9:(d.sugars<=10?6:3), description: d.sugars<=5? 'Bajo en azúcares':'Consumir con precaución'},
+    {name:'Niños', icon:'fa-child', score: d.sugars<=8?8:5, description: d.sugars<=8? 'Adecuado para niños':'Limitar consumo por azúcares'},
+    {name:'Cardiovascular', icon:'fa-heart', score: (d.saturatedFat||0)<=1?6:6, description: (d.saturatedFat||0)<=1? 'Bajo en grasas saturadas':'Revisar grasas/sodio'}
+  ];
+
+  return profiles.map(p=> {
+    let barColor = 'bg-red-500';
+    let textColor = 'text-red-600';
+    let cardBorder = 'border-red-300';
+    let shadow = 'shadow-sm';
+
+    if (p.score >= 8) {
+      barColor = 'bg-green-500';
+      textColor = 'text-green-600';
+      cardBorder = 'border-green-300';
+    } else if (p.score >= 5) {
+      barColor = 'bg-amber-500';
+      textColor = 'text-amber-600';
+      cardBorder = 'border-amber-300';
+    }
+
+    return `
+      <div class="bg-white border ${cardBorder} rounded-lg p-4 ${shadow}">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <i class="fas ${p.icon} text-orange-500"></i>
+            <strong class="text-sm text-gray-800">${p.name}</strong>
+          </div>
+          <span class="text-sm font-semibold ${textColor}">${p.score}/10</span>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
+          <div class="${barColor} h-2 rounded-full" style="width:${p.score*10}%"></div>
+        </div>
+        <p class="text-xs text-gray-600">${p.description}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+
+
+    // Analizar otro
+    analyzeAnother.addEventListener('click', ()=>{
+      resultsCard.classList.add('slide-up');
+      setTimeout(()=>{
+        resultsCard.classList.add('hidden');
+        uploadCard.classList.remove('hidden');
+        uploadCard.classList.add('slide-down');
+        files = [];
+        thumbnailContainer.innerHTML = '';
+        updateUI();
+      }, 300);
+    });
+
+    // Descargar resumen (genera texto plano)
+    downloadSummary.addEventListener('click', ()=>{
+      const txt = [`Resumen — ${productName.textContent}`,'', executiveSummary.textContent, '', 'Ingredientes:', ...Array.from(ingredientsList.querySelectorAll('li')).map(li=> '- '+li.textContent)].join('\n');
+      const blob = new Blob([txt], {type:'text/plain'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${productName.textContent.replace(/\s+/g,'_')}_resumen.txt`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // Inicializar
+    updateUI();
+  </script>
+</body>
+</html>

@@ -1,36 +1,3 @@
-<template>
-  <div>
-    <div v-if="previews.length === 0" class="text-sm text-gray-500">
-      No hay archivos seleccionados.
-    </div>
-
-    <div v-else class="flex gap-3 items-start overflow-x-auto pb-2">
-      <Thumbnail
-        v-for="(p, i) in previews"
-        :key="p.id"
-        :src="p.src"
-        :alt="p.name"
-        :size="size"
-        :removable="true"
-        @remove="onRemove(i)"
-      />
-    </div>
-
-    <div class="mt-3 flex items-center gap-3">
-      <div class="text-sm text-gray-600">{{ previews.length }} / {{ maxFiles }}</div>
-      <div class="flex-1"></div>
-      <button
-        v-if="previews.length > 0"
-        type="button"
-        class="focus-ring bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 font-medium py-1 px-3 rounded-full text-sm"
-        @click="onClear"
-      >
-        Limpiar
-      </button>
-    </div>
-  </div>
-</template>
-
 <script lang="ts" setup>
 import { ref, watch, onBeforeUnmount } from 'vue'
 import Thumbnail from './ThumbnailComponent.vue'
@@ -46,6 +13,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'remove', index: number): void
   (e: 'clear'): void
+  (e: 'preview', index: number): void
 }>()
 
 const size = props.size ?? 'md'
@@ -89,8 +57,8 @@ function onRemove(i: number) {
   emit('remove', i)
 }
 
-function onClear() {
-  emit('clear')
+function onPreview(i: number) {
+  emit('preview', i)
 }
 
 onBeforeUnmount(() => {
@@ -102,6 +70,30 @@ onBeforeUnmount(() => {
   })
 })
 </script>
+
+<template>
+  <div v-if="previews.length > 0" class="mt-6 p-4 bg-white border-t border-gray-100 rounded-b-xl">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <i class="fas fa-images text-lg text-teal-800"></i>
+        <span class="font-semibold text-teal-800 text-lg">Imágenes seleccionadas</span>
+      </div>
+      <span class="text-sm text-gray-600">{{ previews.length }} / {{ maxFiles }}</span>
+    </div>
+    <div class="flex gap-3 items-start overflow-x-auto pb-2">
+      <Thumbnail
+        v-for="(p, i) in previews"
+        :key="p.id"
+        :src="p.src"
+        :alt="p.name"
+        :size="size"
+        :removable="true"
+        @remove="onRemove(i)"
+        @preview="onPreview(i)"
+      />
+    </div>
+  </div>
+</template>
 
 <style scoped>
 /* Intentionally minimal: layout handled by Tailwind */

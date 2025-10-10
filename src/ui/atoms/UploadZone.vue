@@ -1,3 +1,79 @@
+<script lang="ts" setup>
+import { ref } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    maxFiles?: number
+    accept?: string
+    disabled?: boolean
+    hint?: string
+    ariaLabel?: string
+    files?: File[]
+  }>(),
+  {
+    maxFiles: 5,
+    accept: 'image/*',
+    disabled: false,
+    hint: '',
+    files: () => [],
+  }
+)
+
+const emit = defineEmits<{
+  (e: 'update:files', files: File[]): void
+  (e: 'select', files: File[]): void
+  (e: 'clear'): void
+}>()
+
+const fileInput = ref<HTMLInputElement | null>(null)
+const dragover = ref(false)
+
+function onSelectClick() {
+  if (props.disabled) return
+  fileInput.value?.click()
+}
+
+function onInputChange(e: Event) {
+  if (props.disabled) return
+  const target = e.target as HTMLInputElement
+  const selected = Array.from(target.files ?? [])
+
+  // Emit selected files to parent (parent handles validation and state)
+  emit('select', selected)
+
+  // reset input so same file can be selected again if needed
+  target.value = ''
+}
+
+function onDragEnter() {
+  if (!props.disabled) dragover.value = true
+}
+
+function onDragOver() {
+  if (!props.disabled) dragover.value = true
+}
+
+function onDragLeave() {
+  dragover.value = false
+}
+
+function onDrop(e: DragEvent) {
+  if (props.disabled) return
+  dragover.value = false
+  const dt = e.dataTransfer
+  if (!dt) return
+
+  const dropped = Array.from(dt.files ?? []).filter((f) => f.type.startsWith('image/'))
+
+  // Emit dropped files to parent (parent handles validation and state)
+  emit('select', dropped)
+}
+
+function clear() {
+  emit('clear')
+}
+</script>
+
 <template>
   <div
     :class="[
@@ -8,7 +84,7 @@
     ]"
     tabindex="0"
     role="button"
-    :aria-label="ariaLabel"
+    :aria-label="ariaLabel || `Upload zone (max ${maxFiles} files)`"
     :aria-disabled="disabled ? 'true' : 'false'"
     @click="onSelectClick"
     @keydown.enter.prevent="onSelectClick"
@@ -61,89 +137,6 @@
     <p class="sr-only" v-if="files.length">Files selected: {{ files.length }}</p>
   </div>
 </template>
-
-<script lang="ts" setup>
-import { ref, reactive, watch } from 'vue'
-
-const props = defineProps<{
-  maxFiles?: number
-  accept?: string
-  disabled?: boolean
-  hint?: string
-  ariaLabel?: string
-}>()
-
-const emit = defineEmits<{
-  (e: 'update:files', files: File[]): void
-  (e: 'select', files: File[]): void
-  (e: 'clear'): void
-}>()
-
-// defaults
-const maxFiles = props.maxFiles ?? 5
-const accept = props.accept ?? 'image/*'
-const disabled = props.disabled ?? false
-const hint = props.hint ?? ''
-const ariaLabel = props.ariaLabel ?? `Upload zone (max ${maxFiles} files)`
-
-const fileInput = ref<HTMLInputElement | null>(null)
-const dragover = ref(false)
-const files = reactive<Array<File>>([])
-
-function onSelectClick() {
-  if (disabled) return
-  fileInput.value?.click()
-}
-
-function onInputChange(e: Event) {
-  if (disabled) return
-  const target = e.target as HTMLInputElement
-  const selected = Array.from(target.files ?? [])
-  addFiles(selected)
-  // reset input so same file can be selected again if needed
-  target.value = ''
-}
-
-function onDragEnter() {
-  if (!disabled) dragover.value = true
-}
-function onDragOver() {
-  if (!disabled) dragover.value = true
-}
-function onDragLeave() {
-  dragover.value = false
-}
-
-function onDrop(e: DragEvent) {
-  if (disabled) return
-  dragover.value = false
-  const dt = e.dataTransfer
-  if (!dt) return
-  const dropped = Array.from(dt.files ?? []).filter((f) => f.type.startsWith('image/'))
-  addFiles(dropped)
-}
-
-function addFiles(selected: File[]) {
-  const room = Math.max(0, maxFiles - files.length)
-  const toAdd = selected.slice(0, room)
-  toAdd.forEach((f) => files.push(f))
-  emit('update:files', [...files])
-  emit('select', [...files])
-}
-
-function clear() {
-  files.splice(0, files.length)
-  emit('update:files', [])
-  emit('clear')
-}
-
-watch(
-  () => props.disabled,
-  () => {
-    // placeholder: react to disabled changes if parent toggles it
-  },
-)
-</script>
 
 <style scoped>
 /* small visual helper to match mockup behavior */

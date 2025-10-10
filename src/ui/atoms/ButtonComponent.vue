@@ -48,11 +48,9 @@ const emit = defineEmits<{
 
 const variant = props.variant ?? 'primary'
 const size = props.size ?? 'md'
-const disabled = props.disabled ?? false
-const loading = props.loading ?? false
 const fullWidth = props.fullWidth ?? false
 
-const isDisabled = computed(() => disabled || loading)
+const isDisabled = computed(() => (props.disabled ?? false) || (props.loading ?? false))
 
 const classes = computed(() => {
   const base =

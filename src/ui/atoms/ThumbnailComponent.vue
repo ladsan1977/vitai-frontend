@@ -1,6 +1,11 @@
 <template>
   <div :class="['relative overflow-hidden rounded-lg', sizeClass]" role="group">
-    <img :src="src" :alt="alt" class="w-full h-full object-cover" />
+    <img
+      :src="src"
+      :alt="alt"
+      class="w-full h-full object-cover cursor-pointer"
+      @click="onPreview"
+    />
     <button
       v-if="removable"
       @click.stop="onRemove"
@@ -25,6 +30,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'remove'): void
+  (e: 'preview'): void
 }>()
 
 const removable = props.removable ?? true
@@ -33,6 +39,10 @@ const sizeClass = computed(() => (props.size === 'sm' ? 'w-20 h-20' : 'w-24 h-24
 
 function onRemove() {
   emit('remove')
+}
+
+function onPreview() {
+  emit('preview')
 }
 </script>
 

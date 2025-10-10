@@ -18,7 +18,7 @@ const variantClasses = computed(() => {
   const variants = {
     display: 'text-4xl md:text-5xl font-bold leading-tight',
     title: 'text-2xl md:text-3xl font-bold leading-tight',
-    subtitle: 'text-xl md:text-2xl font-semibold leading-snug',
+    subtitle: 'text-lg md:text-xl font-semibold leading-snug',
     body: 'text-base leading-relaxed',
     caption: 'text-sm leading-normal',
   }
